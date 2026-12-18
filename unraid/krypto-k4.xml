@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>krypto-k4</Name>
+  <Repository>ghcr.io/fberg-dev/krypto-k4:latest</Repository>
+  <Registry>https://github.com/fberg-dev/krypto-k4/pkgs/container/krypto-k4</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Overview>MIT-licens. Följer dina BTC- och SOL-adresser, räknar genomsnittsmetoden och tar fram K4 avsnitt D. Läser bara – behöver aldrig din seed phrase. Öppna WebUI och ladda upp din Excel-fil första gången.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Config Name="Webbgränssnitt" Target="8080" Default="8085" Mode="tcp" Description="Port för webbsidan" Type="Port" Display="always" Required="true">8085</Config>
+  <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/krypto-k4" Mode="rw" Description="Databas och importerade filer" Type="Path" Display="always" Required="true">/mnt/user/appdata/krypto-k4</Config>
+  <Config Name="BTC xpub/zpub" Target="BTC_XPUB" Default="" Description="Publik nyckel från Exodus (kan bara läsa). Flera separeras med komma." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="BTC-adresser" Target="BTC_ADRESSER" Default="" Description="Om du inte har xpub: alla BTC-adresser, separerade med komma." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="SOL-adresser" Target="SOL_ADRESSER" Default="" Description="Din Solana-adress i Exodus. Flera separeras med komma." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Webb-användare" Target="WEB_ANVANDARE" Default="" Description="Valfritt: inloggning till webbsidan" Type="Variable" Display="always" Required="false"></Config>
+  <Config Name="Webb-lösenord" Target="WEB_LOSENORD" Default="" Description="Valfritt: lösenord till webbsidan" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Notis (ntfy)" Target="NTFY_URL" Default="" Description="Valfritt: t.ex. https://ntfy.sh/ditt-hemliga-amne för notis i mobilen vid nya transaktioner" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Synk var X minut" Target="SYNK_MINUTER" Default="10" Description="Hur ofta kedjan kollas" Type="Variable" Display="advanced" Required="false">10</Config>
+  <Config Name="Bitcoin-API" Target="BTC_API" Default="https://mempool.space/api" Description="Byt till egen mempool-nod om du har en" Type="Variable" Display="advanced" Required="false">https://mempool.space/api</Config>
+  <Config Name="Solana RPC" Target="SOL_RPC" Default="https://api.mainnet-beta.solana.com" Type="Variable" Display="advanced" Required="false">https://api.mainnet-beta.solana.com</Config>
+  <Config Name="Tidszon" Target="TZ" Default="Europe/Stockholm" Type="Variable" Display="advanced" Required="false">Europe/Stockholm</Config>
+</Container>

@@ -1,0 +1,31 @@
+# VALFRITT. Normalt behövs ingen config-fil: allt ställs in i Unraid-mallen
+# (Docker → krypto-k4 → Edit) och Excel-filen laddas upp i webbgränssnittet.
+# Den här filen är till för den som vill styra mer. Lägg den som
+# /mnt/user/appdata/krypto-k4/config.yml. Fälten i Unraid-mallen går före filen.
+# Den riktiga config.yml hamnar aldrig på GitHub (.gitignore).
+
+tidszon: Europe/Stockholm
+synk_intervall_minuter: 10        # 0 = bara när du trycker "Synka nu"
+
+# Bara om du INTE har någon Excel-historik: startläge i stället.
+# startdatum: 2029-12-31          # transaktioner till och med detta datum hämtas inte från kedjan
+# ingaende_balans:
+#   BTC: {datum: 2029-12-31, antal: 0.0, omkostnadsbelopp: 0.0}
+
+btc:
+  xpubs: []                       # publik nyckel (xpub/zpub) – kan bara läsa
+  adresser: []                    # eller enstaka adresser, även växeladresser
+  # skripttyp: p2wpkh             # p2wpkh (bc1q…), p2sh-p2wpkh (3…), p2pkh (1…), p2tr (bc1p…)
+  gap_limit: 20
+  api: https://mempool.space/api
+
+sol:
+  adresser: []
+  rpc: https://api.mainnet-beta.solana.com
+
+auth:
+  anvandare:
+  losenord:
+
+ntfy_url:
+coingecko_api_nyckel:

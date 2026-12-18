@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block innehall %}
+<h1>{{ asset }} – transaktioner</h1>
+<p class="lagom">
+  {% if bara_nya %}<a href="/transaktioner/{{ asset }}">Visa alla</a>{% else %}<a href="/transaktioner/{{ asset }}?bara_nya=1">Visa bara de som ska märkas upp ({{ nya }})</a>{% endif %}
+  · Nyast överst. Ändra typ och belopp, tryck Spara så räknas allt om.
+</p>
+<table class="tx">
+<thead><tr>
+  <th>Tid</th><th>Typ</th><th>In</th><th>Ut</th><th>Avgift</th><th>SEK</th><th>Omk. avyttrat</th><th>Resultat</th><th>Innehav efter</th><th>Snitt/st</th><th></th>
+</tr></thead>
+<tbody>
+{% for r in rader %}
+<tr id="{{ r.tx.id }}" class="{{ 'ny' if r.tx.status == 'ny' }} {{ 'salj' if r.k4 }}">
+  <td>{{ r.tx.tid|tid }}<br><small>{{ r.tx.beskrivning or '' }}</small></td>
+  <td>
+    <form id="f{{ loop.index }}" method="post" action="/tx/{{ r.tx.id }}/spara"></form>
+    <select name="typ" form="f{{ loop.index }}">{% for t in typer %}<option {{ 'selected' if t == r.tx.typ }}>{{ t }}</option>{% endfor %}</select>
+  </td>
+  <td class="tal">{{ r.antal_in|antal(asset) if r.antal_in else '' }}</td>
+  <td class="tal">{{ r.antal_ut|antal(asset) if r.antal_ut else '' }}</td>
+  <td class="tal">{{ r.avgift|antal(asset) if r.avgift else '' }}</td>
+  <td>
+    <input form="f{{ loop.index }}" name="sek_belopp" value="{{ r.tx.sek_belopp|sek if r.tx.sek_belopp is not none else '' }}" placeholder="{{ (r.tx.sek_forslag|sek) ~ ' (förslag)' if r.tx.sek_forslag is not none else 'kr' }}" size="12">
+    {% if r.tx.sek_belopp is none and r.tx.sek_forslag is not none %}<label><input form="f{{ loop.index }}" type="checkbox" name="anvand_forslag" value="1" checked> använd förslaget</label>{% endif %}
+    <input form="f{{ loop.index }}" name="notering" value="{{ r.tx.notering or '' }}" placeholder="notering" size="14">
+    <button form="f{{ loop.index }}">Spara</button>
+  </td>
+  <td class="tal">{{ r.omk_avyttrat|sek if r.avyttrat else '' }}</td>
+  <td class="tal {{ 'minus' if r.resultat is not none and r.resultat < 0 else 'plus' }}">{{ r.resultat|sek if r.resultat is not none else '' }}</td>
+  <td class="tal">{{ r.innehav|antal(asset) }}</td>
+  <td class="tal">{{ r.snitt|sek(0) }}</td>
+  <td>
+    {% if r.tx.txid %}<a href="{{ 'https://mempool.space/tx/' if asset == 'BTC' else 'https://solscan.io/tx/' }}{{ r.tx.txid }}" target="_blank" rel="noopener">kedjan</a>{% endif %}
+    {% if r.tx.status == 'klar' and r.tx.kalla == 'kedja' %}<form method="post" action="/tx/{{ r.tx.id }}/oppna"><button class="lank">ångra</button></form>{% endif %}
+    {% if r.tx.kalla == 'manuell' %}<form method="post" action="/tx/{{ r.tx.id }}/radera" onsubmit="return confirm('Radera?')"><button class="lank">radera</button></form>{% endif %}
+  </td>
+</tr>
+{% for v in r.varningar %}<tr class="varnrad"><td></td><td colspan="10">⚠ {{ v }}</td></tr>{% endfor %}
+{% endfor %}
+</tbody>
+</table>
+
+<h2>Lägg till manuellt</h2>
+<p class="lagom">För sådant som inte syns på kedjan, t.ex. köp på en börs du inte följer här. Belopp i {{ asset }} och kronor.</p>
+<form method="post" action="/tx/ny" class="ny">
+  <input type="hidden" name="asset" value="{{ asset }}">
+  <label>Tid <input type="datetime-local" name="tid" required></label>
+  <label>Typ <select name="typ">{% for t in typer %}<option>{{ t }}</option>{% endfor %}</select></label>
+  <label>Antal {{ asset }} <input name="antal" placeholder="0,00134"></label>
+  <label>Avgift {{ asset }} <input name="avgift" placeholder="0"></label>
+  <label>SEK (köpbelopp / försäljningspris) <input name="sek_belopp"></label>
+  <label>Beskrivning <input name="beskrivning"></label>
+  <label>Notering <input name="notering"></label>
+  <button>Lägg till</button>
+</form>
+{% endblock %}

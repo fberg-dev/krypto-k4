@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block innehall %}
+<h1>Översikt</h1>
+{% if not excel_till and not har_data %}
+<section class="kort valkommen">
+  <h2>Kom igång: ladda upp din Excel-fil</h2>
+  <p>Välj <em>Krypto genomsnittsmetoden BTC + SOL.xlsx</em>. Hela historiken läses in och kopplas automatiskt till det som finns på kedjan.</p>
+  <form method="post" action="/import/excel" enctype="multipart/form-data" class="rad">
+    <input type="file" name="fil" accept=".xlsx" required> <button>Läs in</button>
+  </form>
+</section>
+{% endif %}
+<div class="kort-rad">
+{% for i in innehav %}
+  <section class="kort">
+    <h2>{{ i.asset }}</h2>
+    <div class="stor">{{ i.antal|antal(i.asset) }} {{ i.asset }}</div>
+    <dl>
+      <dt>Omkostnadsbelopp</dt><dd>{{ i.omk|sek }} kr</dd>
+      <dt>Snitt per {{ i.asset }}</dt><dd>{{ i.snitt|sek(0) }} kr</dd>
+    </dl>
+    {% if i.nya %}<a class="knapp varning" href="/transaktioner/{{ i.asset }}?bara_nya=1">{{ i.nya }} att märka upp</a>
+    {% else %}<span class="ok">Allt är uppmärkt</span>{% endif %}
+    {% if i.varningar %}<p class="fel">{{ i.varningar }} varning(ar) – se transaktionerna.</p>{% endif %}
+  </section>
+{% endfor %}
+  <section class="kort">
+    <h2>K4 {{ ar }} hittills</h2>
+    <dl>
+      <dt>Vinst</dt><dd>{{ k4.vinst|sek(0) }} kr</dd>
+      <dt>Förlust</dt><dd>{{ k4.forlust|sek(0) }} kr</dd>
+      <dt>Skatteeffekt ca</dt><dd>{{ k4.skatteeffekt|sek(0) }} kr</dd>
+    </dl>
+    <a class="knapp" href="/k4?ar={{ ar }}">Visa K4</a>
+  </section>
+</div>
+<section class="synk">
+  <form method="post" action="/synka"><button>Synka nu</button></form>
+  <span>Senaste synk: {{ senaste|tid if senaste else "aldrig" }}{% if request.query_params.get('synkar') %} · synk startad, ladda om om en stund{% endif %}</span>
+  {% if fel %}<p class="fel">Fel vid senaste synk: {{ fel }}</p>{% endif %}
+  {% if not cfg.btc_xpubs and not cfg.btc_adresser and not cfg.sol_adresser %}
+  <p class="fel">Inga adresser är inlagda. Fyll i BTC-xpub och/eller SOL-adress i containerns inställningar (Docker → krypto-k4 → Edit).</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+.git
+tests
+config
+data
+appdata
+*.db
+*.csv
+*.xlsx
+__pycache__
+.pytest_cache

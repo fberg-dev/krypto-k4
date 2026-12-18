@@ -1,0 +1,17 @@
+# Bara om du inte använder Unraid-mallen (unraid/krypto-k4.xml).
+services:
+  krypto-k4:
+    image: ghcr.io/fberg-dev/krypto-k4:latest
+    container_name: krypto-k4
+    restart: unless-stopped
+    ports:
+      - "8085:8080"
+    volumes:
+      - /mnt/user/appdata/krypto-k4:/config
+    environment:
+      - TZ=Europe/Stockholm
+      - BTC_XPUB=
+      - SOL_ADRESSER=
+      - WEB_ANVANDARE=
+      - WEB_LOSENORD=
+      - NTFY_URL=

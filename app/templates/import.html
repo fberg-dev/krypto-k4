@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block innehall %}
+<h1>Importera</h1>
+<h2>Din Excel-fil (historiken)</h2>
+<p class="lagom">Ladda upp <em>Krypto genomsnittsmetoden BTC + SOL.xlsx</em> (bladen BTC och SOL). Alla rader läses in och kopplas
+automatiskt till transaktionerna på kedjan – inget behöver läggas in för hand. Laddar du upp en nyare version ersätts den förra.
+Du kan också lägga filen i <code>/config/import/</code>, då läses den in automatiskt.</p>
+{% if excel_till %}<p class="ok">Historik inläst till och med {{ excel_till }}.</p>{% endif %}
+<form method="post" action="/import/excel" enctype="multipart/form-data" class="rad">
+  <input type="file" name="fil" accept=".xlsx" required>
+  <button>Läs in Excel</button>
+</form>
+
+<h2>Köphistorik från MoonPay / Ramp (för nya köp)</h2>
+<p class="lagom">På kedjan syns bara att krypto kom in – inte vad du betalade. Ladda upp köphistoriken (CSV) från MoonPay eller Ramp,
+så kopplas köpbeloppet inklusive alla avgifter till rätt insättning automatiskt (samma antal, inom 3 dagar).</p>
+{% if meddelande %}<p class="ok">{{ meddelande }}</p>{% endif %}
+<form method="post" action="/import" enctype="multipart/form-data" class="rad">
+  <input type="file" name="fil" accept=".csv" required>
+  <button>Ladda upp</button>
+</form>
+<h2>Importerade köp</h2>
+<table>
+<thead><tr><th>Tid</th><th>Källa</th><th>Valuta</th><th>Antal</th><th>SEK totalt</th><th>Kopplad till</th></tr></thead>
+<tbody>
+{% for k in kop %}
+<tr><td>{{ k.tid|tid }}</td><td>{{ k.kalla }}</td><td>{{ k.asset }}</td><td class="tal">{{ (k.antal / (100000000 if k.asset == 'BTC' else 1000000000))|antal(k.asset) }}</td><td class="tal">{{ k.sek|sek }}</td>
+<td>{% if k.matchad_tx %}<a href="/transaktioner/{{ k.asset }}#{{ k.matchad_tx }}">✓ transaktion</a>{% else %}<span class="fel">ingen träff än</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">Inga importerade köp.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

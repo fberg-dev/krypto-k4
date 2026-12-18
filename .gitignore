@@ -1,0 +1,20 @@
+# Dina egna uppgifter – får aldrig hamna på GitHub
+config.yml
+config/
+data/
+appdata/
+*.db
+*.db-*
+*.sqlite
+*.csv
+*.xlsx
+*.xls
+*.jpg
+*.png
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

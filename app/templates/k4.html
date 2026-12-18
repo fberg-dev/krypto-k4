@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block innehall %}
+<h1>K4 avsnitt D – inkomstår {{ ar }}</h1>
+<form method="get" class="rad">
+  <label>Inkomstår <select name="ar" onchange="this.form.submit()">{% for a in ar_lista %}<option {{ 'selected' if a == ar }}>{{ a }}</option>{% endfor %}</select></label>
+  <a class="knapp" href="/export.xlsx?ar={{ ar }}">Ladda ner Excel</a>
+</form>
+{% if ogranskade %}<p class="fel">{{ ogranskade }} transaktion(er) {{ ar }} är inte uppmärkta än – siffrorna kan ändras.</p>{% endif %}
+<table>
+<thead><tr><th>Beteckning</th><th>Avser</th><th>Antal</th><th>Försäljningspris</th><th>Omkostnadsbelopp</th><th>Vinst</th><th>Förlust</th></tr></thead>
+<tbody>
+{% for s in k4.summeringar if s.st %}
+<tr><td>{{ s.beteckning }}</td><td>{{ s.avser }} ({{ s.st }} st)</td><td class="tal">{{ s.antal|antal(s.asset) }}</td><td class="tal">{{ s.pris|sek(0) }}</td><td class="tal">{{ s.omk|sek(0) }}</td><td class="tal">{{ s.vinst|sek(0) }}</td><td class="tal">{{ s.forlust|sek(0) }}</td></tr>
+{% else %}
+<tr><td colspan="7">Inga försäljningar {{ ar }}.</td></tr>
+{% endfor %}
+<tr class="summa"><td>Summa</td><td></td><td></td><td class="tal">{{ k4.pris|sek(0) }}</td><td class="tal">{{ k4.omk|sek(0) }}</td><td class="tal">{{ k4.vinst|sek(0) }}</td><td class="tal">{{ k4.forlust|sek(0) }}</td></tr>
+</tbody>
+</table>
+<dl class="resultat">
+  <dt>Skattepliktig vinst (100 %)</dt><dd>{{ k4.vinst|sek(0) }} kr</dd>
+  <dt>Avdragsgill förlust (70 %)</dt><dd>{{ k4.avdrag70|sek(0) }} kr</dd>
+  <dt>Ungefärlig skatteeffekt (30 %)</dt><dd>{{ k4.skatteeffekt|sek(0) }} kr</dd>
+</dl>
+
+<h2>Varje affär</h2>
+<p class="lagom">Vill du redovisa varje försäljning på egen rad i K4 använder du den här listan.</p>
+<table>
+<thead><tr><th>Datum</th><th>Beteckning</th><th>Typ</th><th>Antal</th><th>Försäljningspris</th><th>Omkostnadsbelopp</th><th>Vinst</th><th>Förlust</th></tr></thead>
+<tbody>
+{% for a in k4.affarer %}
+<tr><td>{{ a.tid|tid }}</td><td>{{ a.beteckning }}</td><td>{{ a.typ }}</td><td class="tal">{{ a.antal|antal(a.asset) }}</td><td class="tal">{{ a.pris|sek(0) }}</td><td class="tal">{{ a.omk|sek(0) }}</td><td class="tal">{{ a.vinst|sek(0) }}</td><td class="tal">{{ a.forlust|sek(0) }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endblock %}
