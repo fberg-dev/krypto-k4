@@ -3,6 +3,7 @@ name: Test och bygg
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -26,6 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/fberg-dev/krypto-k4
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -35,6 +45,5 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ghcr.io/fberg-dev/krypto-k4:latest
-            ghcr.io/fberg-dev/krypto-k4:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
