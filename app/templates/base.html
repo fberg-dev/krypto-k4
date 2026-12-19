@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="sv" data-theme="mork">
+<html lang="sv" data-theme="{{ request.cookies.get('tema', 'mork') }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>krypto-k4</title>
-<link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="/static/ikon.png">
-<script>try{var t=localStorage.getItem("tema")||"mork";if(t==="morkt")t="mork";document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/static/style.css?v={{ VERSION }}">
+<link rel="icon" href="/static/ikon2.png?v={{ VERSION }}">
+<script>try{var t=localStorage.getItem("tema");if(t==="morkt")t="mork";if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header>
-  <a class="logo" href="/"><img src="/static/ikon.png" alt="">krypto-k4</a>
+  <a class="logo" href="/"><img src="/static/ikon2.png?v={{ VERSION }}" alt="">krypto-k4</a>
   <nav>
     <a href="/">Översikt</a>
     <a href="/transaktioner/BTC">BTC</a>
@@ -19,7 +19,7 @@
     <a href="/import">Importera</a>
   </nav>
   <label class="temaval">Tema
-    <select id="tema" onchange="document.documentElement.dataset.theme=this.value;try{localStorage.setItem('tema',this.value)}catch(e){}">
+    <select id="tema" onchange="document.documentElement.dataset.theme=this.value;document.cookie='tema='+this.value+';path=/;max-age=31536000;SameSite=Lax';try{localStorage.setItem('tema',this.value)}catch(e){}">
       {% for k, l, d in TEMAN %}<option value="{{ k }}" title="{{ d }}">{{ l }}</option>{% endfor %}
     </select>
   </label>
@@ -28,6 +28,6 @@
 <main>
 {% block innehall %}{% endblock %}
 </main>
-<footer>Genomsnittsmetoden enligt Skatteverket · K4 avsnitt D · Kontrollera alltid beloppen innan du deklarerar.</footer>
+<footer>krypto-k4 {{ VERSION }} · Genomsnittsmetoden enligt Skatteverket · K4 avsnitt D · Kontrollera alltid beloppen innan du deklarerar.</footer>
 </body>
 </html>

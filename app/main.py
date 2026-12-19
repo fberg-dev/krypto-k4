@@ -27,6 +27,10 @@ log = logging.getLogger("krypto-k4")
 
 HERE = Path(__file__).parent
 STATE: dict = {}
+try:
+    VERSION = (HERE.parent / "VERSION").read_text().strip()
+except OSError:
+    VERSION = "dev"
 
 
 def hamta_state():
@@ -55,6 +59,14 @@ app = FastAPI(title="krypto-k4", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 security = HTTPBasic(auto_error=False)
+
+
+@app.middleware("http")
+async def ingen_gammal_cache(request: Request, call_next):
+    """Webbläsaren ska alltid hämta aktuell stilmall och sidor efter en uppdatering."""
+    svar = await call_next(request)
+    svar.headers["Cache-Control"] = "no-cache"
+    return svar
 
 
 def auth(cred: HTTPBasicCredentials | None = Depends(security)):
@@ -87,6 +99,7 @@ def fmt_tid(s: str) -> str:
 
 templates.env.filters.update(sek=fmt_sek, antal=fmt_antal, tid=fmt_tid)
 templates.env.globals['TEMAN'] = TEMAN
+templates.env.globals['VERSION'] = VERSION
 
 
 def _dec(v: str | None) -> Decimal | None:
