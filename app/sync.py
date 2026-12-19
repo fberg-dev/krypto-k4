@@ -1,6 +1,7 @@
 """Hämtar nya transaktioner från kedjorna och lägger in dem för granskning."""
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -110,8 +111,16 @@ def synka(db: DB, cfg: Config, btc: BtcKlient | None = None, sol: SolKlient | No
         fel = []
         if cfg.btc_xpubs or cfg.btc_adresser:
             try:
-                btc = btc or BtcKlient(cfg.btc_api)
-                alla += btc.hamta(cfg.btc_xpubs, cfg.btc_adresser, cfg.btc_skripttyp, cfg.btc_gap_limit)
+                if btc is None:
+                    try:
+                        cache = json.loads(db.get_meta("btc_cache") or "{}")
+                    except ValueError:
+                        cache = {}
+                    btc = BtcKlient(cfg.btc_api, cache=cache)
+                try:
+                    alla += btc.hamta(cfg.btc_xpubs, cfg.btc_adresser, cfg.btc_skripttyp, cfg.btc_gap_limit)
+                finally:
+                    db.set_meta("btc_cache", json.dumps(btc.cache))
             except Exception as e:  # noqa: BLE001
                 log.exception("BTC-synk misslyckades")
                 fel.append(f"BTC: {e}")

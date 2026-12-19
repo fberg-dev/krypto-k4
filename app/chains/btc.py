@@ -5,6 +5,7 @@ Läser bara. Adresser tas fram ur din xpub/zpub (endast publik nyckel) eller ang
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime, timezone
 
 import httpx
@@ -58,12 +59,38 @@ def tolka_tx(tx: dict, egna: set[str]) -> KedjeTx | None:
 
 
 class BtcKlient:
-    def __init__(self, api: str, http: httpx.Client | None = None):
+    """Snäll mot API:et: paus mellan frågor, väntar och försöker igen vid 429, och minns vad
+    den redan har sett (cache) så att varje synk bara frågar om det som kan ha ändrats."""
+
+    def __init__(self, api: str, http: httpx.Client | None = None, cache: dict | None = None,
+                 paus: float = 0.4, max_forsok: int = 6):
         self.api = api.rstrip("/")
         self.http = http or httpx.Client(timeout=30)
+        self.cache = cache if cache is not None else {}
+        self.cache.setdefault("hogsta", {})   # "xpub|typ|kedja" -> högsta använda index
+        self.cache.setdefault("antal", {})    # adress -> antal transaktioner senast
+        self.paus = paus
+        self.max_forsok = max_forsok
+        self._senast = 0.0
 
     def _get(self, path: str):
-        r = self.http.get(self.api + path)
+        for forsok in range(self.max_forsok):
+            vanta = self.paus - (time.monotonic() - self._senast)
+            if vanta > 0:
+                time.sleep(vanta)
+            r = self.http.get(self.api + path)
+            self._senast = time.monotonic()
+            if r.status_code == 429 or r.status_code >= 500:
+                try:
+                    sek = float(r.headers.get("Retry-After", ""))
+                except ValueError:
+                    sek = 0
+                sek = max(sek, min(10 * (forsok + 1), 60))
+                log.info("mempool svarade %s – väntar %.0f s och försöker igen", r.status_code, sek)
+                time.sleep(sek)
+                continue
+            r.raise_for_status()
+            return r.json()
         r.raise_for_status()
         return r.json()
 
@@ -85,18 +112,33 @@ class BtcKlient:
                 break
         return alla
 
-    def hitta_adresser(self, xpubs: list[str], adresser: list[str], skripttyp: str | None, gap: int) -> set[str]:
-        """Alla adresser som används. Från xpub: tar fram adresser tills `gap` oanvända i rad."""
-        anvanda: set[str] = set(adresser)
+    def hitta_adresser(self, xpubs: list[str], adresser: list[str], skripttyp: str | None, gap: int) -> dict[str, int]:
+        """Alla använda adresser med antal transaktioner.
+
+        Adresser som redan är kända kontrolleras en gång var. Nya adresser letas bara efter
+        den högsta använda, tills `gap` oanvända i rad."""
+        hogsta = self.cache["hogsta"]
+        kanda = self.cache["antal"]
+        anvanda: dict[str, int] = {}
+        for a in adresser:
+            anvanda[a] = self.antal_tx(a)
         for xp in xpubs:
             typer = [skripttyp] if skripttyp else PROVA_TYPER.get(xp.strip()[:4], ["p2wpkh"])
             for typ in typer:
                 for kedja in (0, 1):
-                    tomma, i = 0, 0
+                    nyckel = f"{xp}|{typ}|{kedja}"
+                    topp = hogsta.get(nyckel, -1)
+                    for i in range(topp + 1):                      # kända, använda adresser
+                        a = adress(xp, kedja, i, typ)
+                        if a in kanda:
+                            anvanda[a] = self.antal_tx(a)
+                    tomma, i = 0, topp + 1                         # leta efter nya
                     while tomma < gap:
                         a = adress(xp, kedja, i, typ)
-                        if self.antal_tx(a) > 0:
-                            anvanda.add(a)
+                        n = self.antal_tx(a)
+                        if n > 0:
+                            anvanda[a] = n
+                            hogsta[nyckel] = i
                             tomma = 0
                         else:
                             tomma += 1
@@ -104,10 +146,19 @@ class BtcKlient:
         return anvanda
 
     def hamta(self, xpubs: list[str], adresser: list[str], skripttyp: str | None, gap: int) -> list[KedjeTx]:
-        egna = self.hitta_adresser(xpubs, adresser, skripttyp, gap)
+        anvanda = self.hitta_adresser(xpubs, adresser, skripttyp, gap)
+        egna = set(anvanda)
         txs: dict[str, dict] = {}
-        for a in egna:
+        for a, n in anvanda.items():
+            if self.cache["antal"].get(a) == n:
+                continue                                           # inget nytt på adressen
             for t in self.adress_tx(a):
                 txs[t["txid"]] = t
         ut = [k for t in txs.values() if (k := tolka_tx(t, egna))]
+        # spara antal först när transaktionerna är hämtade (obekräftade räknas om nästa gång)
+        for a, n in anvanda.items():
+            obekraftade = any(not (t.get("status") or {}).get("confirmed") for t in txs.values()
+                              if any(o.get("scriptpubkey_address") == a for o in t.get("vout", [])))
+            if not obekraftade:
+                self.cache["antal"][a] = n
         return sorted(ut, key=lambda k: k.tid)

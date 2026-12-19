@@ -43,7 +43,7 @@ def test_synk(tmp_path):
     http = httpx.Client(transport=httpx.MockTransport(handler))
     db = DB(tmp_path / "k.db")
     cfg = Config(btc_xpubs=[ZPUB], btc_gap_limit=3, synk_intervall_minuter=0, btc_api="https://mempool.space/api")
-    res = synka(db, cfg, btc=BtcKlient(cfg.btc_api, http), priser=Priser(db, http))
+    res = synka(db, cfg, btc=BtcKlient(cfg.btc_api, http, paus=0), priser=Priser(db, http))
     assert res["nya"] == 2 and not res["fel"]
     rader = {r["txid"]: r for r in db.all("BTC")}
     assert rader["in1"]["typ"] == "Köp" and rader["in1"]["antal_in"] == 90000
@@ -52,5 +52,35 @@ def test_synk(tmp_path):
     assert rader["ut1"]["sek_forslag"] == 330.0
     # andra synken lägger inte till dubbletter och rör inte dina ändringar
     db.update("BTC:ut1", sek_belopp=333.0, status="klar")
-    assert synka(db, cfg, btc=BtcKlient(cfg.btc_api, http), priser=Priser(db, http))["nya"] == 0
+    assert synka(db, cfg, btc=BtcKlient(cfg.btc_api, http, paus=0), priser=Priser(db, http))["nya"] == 0
     assert db.get("BTC:ut1")["sek_belopp"] == 333.0
+
+
+def test_429_vantar_och_forsoker_igen(monkeypatch):
+    import app.chains.btc as b
+    sov = []
+    monkeypatch.setattr(b.time, "sleep", lambda s: sov.append(s))
+    svar = iter([httpx.Response(429, headers={"Retry-After": "3"}),
+                 httpx.Response(200, json={"chain_stats": {"tx_count": 2}, "mempool_stats": {"tx_count": 0}})])
+    http = httpx.Client(transport=httpx.MockTransport(lambda req: next(svar)))
+    assert BtcKlient("https://mempool.space/api", http, paus=0).antal_tx("x") == 2
+    assert 10 in sov
+
+
+def test_cache_minskar_fragor():
+    anrop = []
+
+    def raknande(req):
+        anrop.append(str(req.url))
+        return handler(req)
+
+    http = httpx.Client(transport=httpx.MockTransport(raknande))
+    cache = {}
+    k = BtcKlient("https://mempool.space/api", http, cache=cache, paus=0)
+    forsta = k.hamta([ZPUB], [], "p2wpkh", 3)
+    n1 = len(anrop)
+    anrop.clear()
+    andra = BtcKlient("https://mempool.space/api", http, cache=cache, paus=0).hamta([ZPUB], [], "p2wpkh", 3)
+    assert len(forsta) == 2 and andra == []           # inget nytt andra gången
+    assert len(anrop) < n1                             # och färre frågor
+    assert not any("/txs" in u for u in anrop)         # inga transaktionslistor hämtas i onödan
