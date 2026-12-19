@@ -1,0 +1,57 @@
+name: Release
+
+# Skapar tagg, GitHub-release och image (ghcr.io/fberg-dev/krypto-k4:<version>)
+# automatiskt när VERSION ändras på main. Release-texten tas från release-notes/<version>.md.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, release-notes/**]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Läs version
+        id: v
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v$V" >/dev/null 2>&1; then echo "finns=ja" >> "$GITHUB_OUTPUT"; else echo "finns=nej" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.v.outputs.finns == 'nej'
+        with:
+          python-version: "3.12"
+      - name: Tester
+        if: steps.v.outputs.finns == 'nej'
+        run: pip install -r requirements-dev.txt && pytest -q
+      - uses: docker/login-action@v3
+        if: steps.v.outputs.finns == 'nej'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        if: steps.v.outputs.finns == 'nej'
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/fberg-dev/krypto-k4:${{ steps.v.outputs.version }}
+            ghcr.io/fberg-dev/krypto-k4:latest
+      - name: Skapa release
+        if: steps.v.outputs.finns == 'nej'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          NOTES=release-notes/$V.md
+          [ -f "$NOTES" ] || echo "krypto-k4 $V" > "$NOTES"
+          gh release create "v$V" --title "krypto-k4 $V" --notes-file "$NOTES" --target "$GITHUB_SHA" --latest

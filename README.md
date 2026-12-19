@@ -109,6 +109,10 @@ DATA_DIR=./data uvicorn app.main:app --reload --port 8080
 
 Testerna använder bara påhittade belopp, plus den officiella BIP84-testvektorn för adresser.
 
+## Ny version
+
+Ändra numret i `VERSION` och lägg release-texten i `release-notes/<version>.md`. När det pushas till `main` skapar GitHub automatiskt tagg, release och imagen `ghcr.io/fberg-dev/krypto-k4:<version>`.
+
 ## Licens
 
 MIT – se [LICENSE](LICENSE).
