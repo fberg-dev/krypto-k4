@@ -20,6 +20,7 @@ from fastapi.templating import Jinja2Templates
 from . import config as cfgmod
 from . import engine, excel, historik, importers, sync
 from .db import DB, DECIMALER, TYPER, UNITS
+from .teman import TEMAN
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("krypto-k4")
@@ -85,6 +86,7 @@ def fmt_tid(s: str) -> str:
 
 
 templates.env.filters.update(sek=fmt_sek, antal=fmt_antal, tid=fmt_tid)
+templates.env.globals['TEMAN'] = TEMAN
 
 
 def _dec(v: str | None) -> Decimal | None:

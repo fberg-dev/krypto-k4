@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="sv" data-tema="morkt">
+<html lang="sv" data-theme="mork">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>krypto-k4</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="icon" href="/static/ikon.png">
-<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"morkt"}catch(e){}</script>
+<script>try{var t=localStorage.getItem("tema")||"mork";if(t==="morkt")t="mork";document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header>
@@ -19,15 +19,11 @@
     <a href="/import">Importera</a>
   </nav>
   <label class="temaval">Tema
-    <select id="tema" onchange="document.documentElement.dataset.tema=this.value;try{localStorage.setItem('tema',this.value)}catch(e){}">
-      <option value="morkt">Mörkt</option>
-      <option value="ljust">Ljust</option>
-      <option value="midnatt">Midnatt</option>
-      <option value="skog">Skog</option>
-      <option value="barnsten">Bärnsten</option>
+    <select id="tema" onchange="document.documentElement.dataset.theme=this.value;try{localStorage.setItem('tema',this.value)}catch(e){}">
+      {% for k, l, d in TEMAN %}<option value="{{ k }}" title="{{ d }}">{{ l }}</option>{% endfor %}
     </select>
   </label>
-  <script>document.getElementById("tema").value=document.documentElement.dataset.tema</script>
+  <script>document.getElementById("tema").value=document.documentElement.dataset.theme</script>
 </header>
 <main>
 {% block innehall %}{% endblock %}
