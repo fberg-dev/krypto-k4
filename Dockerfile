@@ -3,7 +3,7 @@ LABEL org.opencontainers.image.title="krypto-k4" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.source="https://github.com/fberg-dev/krypto-k4" \
       net.unraid.docker.webui="http://[IP]:[PORT:8080]/" \
-      net.unraid.docker.icon="https://raw.githubusercontent.com/fberg-dev/krypto-k4/main/app/static/ikon.png"
+      net.unraid.docker.icon="https://raw.githubusercontent.com/fberg-dev/krypto-k4/main/app/static/ikon2.png"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

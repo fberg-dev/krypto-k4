@@ -7,7 +7,7 @@
   <Privileged>false</Privileged>
   <Overview>MIT-licens. Följer dina BTC- och SOL-adresser, räknar genomsnittsmetoden och tar fram K4 avsnitt D. Läser bara – behöver aldrig din seed phrase. Öppna WebUI och ladda upp din Excel-fil första gången.</Overview>
   <Category>Tools:</Category>
-  <Icon>https://raw.githubusercontent.com/fberg-dev/krypto-k4/main/app/static/ikon.png</Icon>
+  <Icon>https://raw.githubusercontent.com/fberg-dev/krypto-k4/main/app/static/ikon2.png</Icon>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Config Name="Webbgränssnitt" Target="8080" Default="8085" Mode="tcp" Description="Port för webbsidan" Type="Port" Display="always" Required="true">8085</Config>
   <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/krypto-k4" Mode="rw" Description="Databas och importerade filer" Type="Path" Display="always" Required="true">/mnt/user/appdata/krypto-k4</Config>
