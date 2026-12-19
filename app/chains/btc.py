@@ -15,6 +15,10 @@ from . import KedjeTx
 log = logging.getLogger(__name__)
 
 PREFIX_TYP = {"xpub": "p2wpkh", "zpub": "p2wpkh", "ypub": "p2sh-p2wpkh", "tpub": "p2wpkh", "vpub": "p2wpkh"}
+# Vilka adresstyper som provas per nyckel när ingen skripttyp anges.
+# Exodus kan ge två zpub: en för bc1q (segwit) och en för bc1p (taproot) – båda provas.
+PROVA_TYPER = {"zpub": ["p2wpkh", "p2tr"], "vpub": ["p2wpkh", "p2tr"], "ypub": ["p2sh-p2wpkh"],
+               "xpub": ["p2pkh", "p2wpkh", "p2tr"], "tpub": ["p2pkh", "p2wpkh", "p2tr"]}
 
 
 def adress(xpub: str, kedja: int, index: int, skripttyp: str | None = None) -> str:
@@ -85,16 +89,18 @@ class BtcKlient:
         """Alla adresser som används. Från xpub: tar fram adresser tills `gap` oanvända i rad."""
         anvanda: set[str] = set(adresser)
         for xp in xpubs:
-            for kedja in (0, 1):
-                tomma, i = 0, 0
-                while tomma < gap:
-                    a = adress(xp, kedja, i, skripttyp)
-                    if self.antal_tx(a) > 0:
-                        anvanda.add(a)
-                        tomma = 0
-                    else:
-                        tomma += 1
-                    i += 1
+            typer = [skripttyp] if skripttyp else PROVA_TYPER.get(xp.strip()[:4], ["p2wpkh"])
+            for typ in typer:
+                for kedja in (0, 1):
+                    tomma, i = 0, 0
+                    while tomma < gap:
+                        a = adress(xp, kedja, i, typ)
+                        if self.antal_tx(a) > 0:
+                            anvanda.add(a)
+                            tomma = 0
+                        else:
+                            tomma += 1
+                        i += 1
         return anvanda
 
     def hamta(self, xpubs: list[str], adresser: list[str], skripttyp: str | None, gap: int) -> list[KedjeTx]:

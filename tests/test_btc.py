@@ -9,6 +9,11 @@ def test_bip84_adresser():
     assert adress(ZPUB, 1, 0) == "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el"
 
 
+def test_bip86_taproot():
+    xp = "xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ"
+    assert adress(xp, 0, 0, "p2tr") == "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr"
+
+
 def _tx(vin, vout, fee=0, confirmed=True):
     return {"txid": "abc", "fee": fee, "status": {"confirmed": confirmed, "block_time": 1900000000},
             "vin": [{"prevout": {"scriptpubkey_address": a, "value": v}} for a, v in vin],

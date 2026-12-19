@@ -54,7 +54,9 @@ def _datum(v) -> date | None:
 
 
 def _lista(v: str | None) -> list[str]:
-    return [x.strip() for x in (v or "").replace(";", ",").replace("\n", ",").split(",") if x.strip()]
+    """Komma, semikolon, mellanslag eller radbrytning mellan flera nycklar/adresser."""
+    import re
+    return [x for x in re.split(r"[,;\s]+", v or "") if x]
 
 
 def fran_miljo(cfg: Config) -> Config:
