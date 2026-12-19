@@ -1,22 +1,33 @@
 <!doctype html>
-<html lang="sv">
+<html lang="sv" data-tema="morkt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>krypto-k4</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="icon" href="/static/ikon.png">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"morkt"}catch(e){}</script>
 </head>
 <body>
 <header>
-  <a class="logo" href="/">krypto-k4</a>
+  <a class="logo" href="/"><img src="/static/ikon.png" alt="">krypto-k4</a>
   <nav>
     <a href="/">Översikt</a>
     <a href="/transaktioner/BTC">BTC</a>
     <a href="/transaktioner/SOL">SOL</a>
     <a href="/k4">K4</a>
-    <a href="/import">Importera köp</a>
+    <a href="/import">Importera</a>
   </nav>
+  <label class="temaval">Tema
+    <select id="tema" onchange="document.documentElement.dataset.tema=this.value;try{localStorage.setItem('tema',this.value)}catch(e){}">
+      <option value="morkt">Mörkt</option>
+      <option value="ljust">Ljust</option>
+      <option value="midnatt">Midnatt</option>
+      <option value="skog">Skog</option>
+      <option value="barnsten">Bärnsten</option>
+    </select>
+  </label>
+  <script>document.getElementById("tema").value=document.documentElement.dataset.tema</script>
 </header>
 <main>
 {% block innehall %}{% endblock %}
